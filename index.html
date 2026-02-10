@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#050508">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="AI-powered English learning app with speech recognition and grammar analysis">
+    <title>Neon English AI</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+        :root{--bg:#020204;--surface:#0a0a10;--surface-elevated:#12121a;--surface-hover:#1a1a25;--neon-cyan:#00f0ff;--neon-pink:#ff00a0;--neon-purple:#b829dd;--neon-green:#00ff88;--neon-yellow:#ffee00;--neon-red:#ff3366;--neon-orange:#ff8800;--text:#ffffff;--text-secondary:#a0a0b0;--text-muted:#606070;--border:rgba(0,240,255,0.1);--shadow-cyan:0 0 20px rgba(0,240,255,0.3);--shadow-pink:0 0 20px rgba(255,0,160,0.3)}
+        html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;position:fixed;width:100%;top:0;left:0}
+        .bg-grid{position:fixed;top:0;left:0;width:100%;height:100%;background-image:linear-gradient(rgba(0,240,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+        .bg-orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:0.15;pointer-events:none;z-index:0;animation:float 15s infinite ease-in-out}
+        .orb-1{width:400px;height:400px;background:var(--neon-cyan);top:-100px;left:-100px;animation-delay:0s}
+        .orb-2{width:300px;height:300px;background:var(--neon-pink);bottom:-50px;right:-50px;animation-delay:-5s}
+        .orb-3{width:250px;height:250px;background:var(--neon-purple);top:50%;left:50%;animation-delay:-10s}
+        @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-30px) scale(1.1)}66%{transform:translate(-20px,20px) scale(0.9)}}
+        .app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;max-width:100%;margin:0 auto}
+        .safe-top{padding-top:env(safe-area-inset-top)}.safe-bottom{padding-bottom:env(safe-area-inset-bottom)}
+        .header{background:rgba(10,10,16,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;z-index:100}
+        .logo{font-size:1.2rem;font-weight:800;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:8px;letter-spacing:-0.5px}
+        .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:var(--shadow-cyan)}
+        .header-stats{display:flex;gap:12px}
+        .header-stat{display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:0.85rem;font-weight:600}
+        .header-stat.xp{color:var(--neon-yellow);border-color:rgba(255,238,0,0.3)}
+        .header-stat.streak{color:var(--neon-orange);border-color:rgba(255,136,0,0.3)}
+        .nav-bar{display:flex;justify-content:space-around;padding:8px;background:rgba(10,10,16,0.98);border-top:1px solid var(--border);flex-shrink:0;z-index:100}
+        .nav-item{flex:1;max-width:100px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:transparent;border:none;color:var(--text-muted);font-size:0.7rem;font-weight:600;cursor:pointer;transition:all 0.3s;border-radius:12px;position:relative}
+        .nav-item::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));opacity:0;border-radius:12px;transition:opacity 0.3s}
+        .nav-item.active{color:var(--neon-cyan)}
+        .nav-item.active::before{opacity:0.1}
+        .nav-icon{font-size:1.4rem;z-index:1;filter:drop-shadow(0 0 8px currentColor);transition:transform 0.3s}
+        .nav-item.active .nav-icon{transform:translateY(-2px)}
+        .nav-label{z-index:1}
+        .main-content{flex:1;overflow:hidden;position:relative}
+        .screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:20px;display:none;opacity:0;transform:translateX(20px);transition:all 0.3s ease}
+        .screen.active{display:block;opacity:1;transform:translateX(0)}
+        .screen::-webkit-scrollbar{width:6px}
+        .screen::-webkit-scrollbar-thumb{background:var(--surface-elevated);border-radius:3px}
+        .assessment-container{max-width:600px;margin:0 auto;padding:20px 0}
+        .assessment-header{text-align:center;margin-bottom:40px}
+        .assessment-title{font-size:1.8rem;font-weight:800;margin-bottom:10px;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .assessment-subtitle{color:var(--text-secondary);font-size:1rem}
+        .progress-tracker{display:flex;justify-content:center;gap:8px;margin-bottom:40px}
+        .progress-dot{width:10px;height:10px;border-radius:50%;background:var(--surface-elevated);border:2px solid var(--border);transition:all 0.3s}
+        .progress-dot.active{background:var(--neon-cyan);border-color:var(--neon-cyan);box-shadow:var(--shadow-cyan)}
+        .progress-dot.completed{background:var(--neon-green);border-color:var(--neon-green)}
+        .question-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:30px;margin-bottom:30px;box-shadow:0 10px 40px rgba(0,0,0,0.5)}
+        .question-number{color:var(--neon-cyan);font-size:0.85rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:15px}
+        .question-text{font-size:1.2rem;line-height:1.6;margin-bottom:25px}
+        .question-context{color:var(--text-secondary);font-size:0.9rem;margin-bottom:20px;padding:15px;background:var(--surface-elevated);border-radius:12px;border-left:3px solid var(--neon-purple)}
+        .options-list{display:flex;flex-direction:column;gap:12px}
+        .option-btn{width:100%;padding:18px 20px;background:var(--surface-elevated);border:2px solid transparent;border-radius:12px;color:var(--text);font-size:1rem;text-align:left;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:12px}
+        .option-btn:hover{background:var(--surface-hover);border-color:var(--border)}
+        .option-btn.selected{border-color:var(--neon-cyan);background:rgba(0,240,255,0.1);box-shadow:var(--shadow-cyan)}
+        .option-btn.correct{border-color:var(--neon-green);background:rgba(0,255,136,0.1)}
+        .option-btn.wrong{border-color:var(--neon-red);background:rgba(255,51,102,0.1)}
+        .option-letter{width:28px;height:28px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0}
+        .option-btn.selected .option-letter{background:var(--neon-cyan);color:var(--bg)}
+        .nav-buttons{display:flex;gap:15px;justify-content:space-between}
+        .btn{padding:16px 32px;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;transition:all 0.3s;border:none;display:flex;align-items:center;justify-content:center;gap:8px}
+        .btn:disabled{opacity:0.5;cursor:not-allowed}
+        .btn-primary{background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));color:var(--bg);box-shadow:var(--shadow-cyan);flex:1}
+        .btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,240,255,0.4)}
+        .btn-secondary{background:var(--surface-elevated);color:var(--text);border:1px solid var(--border)}
+        .btn-secondary:hover:not(:disabled){background:var(--surface-hover);border-color:var(--neon-cyan)}
+        .results-container{max-width:500px;margin:0 auto;text-align:center;padding:40px 20px}
+        .result-icon{width:120px;height:120px;margin:0 auto 30px;border-radius:50%;background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));display:flex;align-items:center;justify-content:center;font-size:3rem;box-shadow:var(--shadow-cyan);animation:pulse-glow 2s infinite}
+        @keyframes pulse-glow{0%,100%{box-shadow:0 0 30px rgba(0,240,255,0.5)}50%{box-shadow:0 0 60px rgba(0,240,255,0.8)}}
+        .result-level{font-size:2.5rem;font-weight:800;margin-bottom:10px;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .result-description{color:var(--text-secondary);font-size:1.1rem;margin-bottom:30px;line-height:1.6}
+        .skills-breakdown{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:25px;margin-bottom:30px;text-align:left}
+        .skill-item{display:flex;align-items:center;gap:15px;margin-bottom:20px}
+        .skill-item:last-child{margin-bottom:0}
+        .skill-icon{width:40px;height:40px;border-radius:10px;background:var(--surface-elevated);display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+        .skill-info{flex:1}
+        .skill-name{font-weight:600;margin-bottom:4px}
+        .skill-bar{height:6px;background:var(--surface-elevated);border-radius:3px;overflow:hidden}
+        .skill-fill{height:100%;border-radius:3px;transition:width 1s ease}
+        .skill-fill.grammar{background:var(--neon-cyan)}.skill-fill.vocab{background:var(--neon-pink)}.skill-fill.speaking{background:var(--neon-green)}.skill-fill.listening{background:var(--neon-purple)}
+        .skill-score{font-weight:700;color:var(--neon-cyan)}
+        .path-header{text-align:center;margin-bottom:30px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:20px}
+        .path-title{font-size:1.3rem;font-weight:700;margin-bottom:8px}
+        .path-subtitle{color:var(--text-secondary);font-size:0.9rem}
+        .unit-container{margin-bottom:40px}
+        .unit-header{display:flex;align-items:center;gap:15px;margin-bottom:25px;padding:0 10px}
+        .unit-badge{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:800;box-shadow:var(--shadow-cyan)}
+        .unit-info{flex:1}
+        .unit-name{font-weight:700;font-size:1.1rem;margin-bottom:4px}
+        .unit-progress{font-size:0.85rem;color:var(--text-secondary)}
+        .lessons-track{display:flex;flex-direction:column;align-items:center;gap:30px;position:relative;padding:20px 0}
+        .lessons-track::before{content:'';position:absolute;left:50%;transform:translateX(-50%);width:4px;height:100%;background:linear-gradient(to bottom,var(--neon-cyan),var(--neon-pink),var(--neon-purple));opacity:0.3;border-radius:2px}
+        .lesson-node{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;cursor:pointer;transition:all 0.3s;border:3px solid;font-size:1.5rem;background:var(--surface)}
+        .lesson-node.locked{border-color:var(--text-muted);color:var(--text-muted);cursor:not-allowed;opacity:0.6}
+        .lesson-node.available{border-color:var(--neon-cyan);color:var(--neon-cyan);box-shadow:var(--shadow-cyan);animation:node-pulse 2s infinite}
+        .lesson-node.completed{border-color:var(--neon-green);background:rgba(0,255,136,0.2);color:var(--neon-green)}
+        .lesson-node.current{border-color:var(--neon-pink);background:rgba(255,0,160,0.2);color:var(--neon-pink);box-shadow:var(--shadow-pink);animation:node-bounce 1s infinite;transform:scale(1.1)}
+        @keyframes node-pulse{0%,100%{box-shadow:0 0 20px rgba(0,240,255,0.4)}50%{box-shadow:0 0 40px rgba(0,240,255,0.7)}}
+        @keyframes node-bounce{0%,100%{transform:scale(1.1) translateY(0)}50%{transform:scale(1.1) translateY(-8px)}}
+        .lesson-label{position:absolute;left:90px;white-space:nowrap;font-size:0.95rem;font-weight:600;color:var(--text);text-align:left}
+        .lesson-node.locked .lesson-label{color:var(--text-muted)}
+        .lesson-stars{position:absolute;bottom:-5px;display:flex;gap:2px;font-size:0.7rem}
+        .chat-container{height:100%;display:flex;flex-direction:column;max-width:800px;margin:0 auto;width:100%}
+        .chat-scenarios{display:flex;gap:10px;overflow-x:auto;padding:10px 0 20px;margin-bottom:10px;scrollbar-width:none}
+        .chat-scenarios::-webkit-scrollbar{display:none}
+        .scenario-chip{flex-shrink:0;padding:10px 18px;background:var(--surface);border:1px solid var(--border);border-radius:25px;color:var(--text-secondary);font-size:0.85rem;cursor:pointer;transition:all 0.3s;white-space:nowrap}
+        .scenario-chip:hover{border-color:var(--neon-cyan);color:var(--neon-cyan)}
+        .scenario-chip.active{background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));color:var(--bg);border-color:transparent;font-weight:600}
+        .chat-messages{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:15px;margin-bottom:15px}
+        .message{max-width:85%;padding:15px 18px;border-radius:18px;position:relative;animation:message-in 0.3s ease;word-wrap:break-word}
+        @keyframes message-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        .message.ai{align-self:flex-start;background:var(--surface);border:1px solid rgba(0,240,255,0.2);border-bottom-left-radius:4px}
+        .message.user{align-self:flex-end;background:linear-gradient(135deg,rgba(255,0,160,0.2),rgba(184,41,221,0.2));border:1px solid rgba(255,0,160,0.3);border-bottom-right-radius:4px}
+        .message-header{font-size:0.75rem;margin-bottom:6px;display:flex;align-items:center;gap:6px;opacity:0.8}
+        .message.ai .message-header{color:var(--neon-cyan)}.message.user .message-header{color:var(--neon-pink)}
+        .message-text{line-height:1.5;font-size:0.95rem}
+        .correction-box{margin-top:12px;padding:12px;background:rgba(255,51,102,0.1);border:1px solid rgba(255,51,102,0.3);border-radius:10px;font-size:0.9rem}
+        .correction-title{color:var(--neon-red);font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+        .correction-suggestion{color:var(--neon-green);margin-top:6px;font-weight:600}
+        .chat-input-container{background:var(--surface);border-top:1px solid var(--border);padding:15px 20px;display:flex;gap:12px;align-items:center}
+        .chat-input-wrapper{flex:1;position:relative}
+        .chat-input{width:100%;padding:14px 18px;background:var(--surface-elevated);border:1px solid var(--border);border-radius:25px;color:var(--text);font-size:1rem;outline:none;transition:all 0.3s;padding-right:45px}
+        .chat-input:focus{border-color:var(--neon-cyan);box-shadow:0 0 15px rgba(0,240,255,0.2)}
+        .input-actions{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;gap:5px}
+        .input-btn{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s;font-size:1.1rem}
+        .input-btn:hover{background:var(--surface-hover);color:var(--neon-cyan)}
+        .mic-btn{width:50px;height:50px;border-radius:50%;border:2px solid var(--neon-pink);background:var(--surface);color:var(--neon-pink);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.3rem;transition:all 0.3s;flex-shrink:0;box-shadow:var(--shadow-pink)}
+        .mic-btn:hover{transform:scale(1.05)}
+        .mic-btn.recording{background:var(--neon-red);border-color:var(--neon-red);color:white;animation:recording-pulse 1.5s infinite}
+        @keyframes recording-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,51,102,0.4)}50%{box-shadow:0 0 0 20px rgba(255,51,102,0)}}
+        .send-btn{width:50px;height:50px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));color:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.3rem;transition:all 0.3s;flex-shrink:0;box-shadow:var(--shadow-cyan)}
+        .send-btn:hover:not(:disabled){transform:scale(1.05);box-shadow:0 10px 30px rgba(0,240,255,0.4)}
+        .send-btn:disabled{opacity:0.5;cursor:not-allowed}
+        .history-list{display:flex;flex-direction:column;gap:15px;max-width:700px;margin:0 auto}
+        .history-item{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;cursor:pointer;transition:all 0.3s}
+        .history-item:hover{border-color:var(--neon-cyan);transform:translateX(5px)}
+        .history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .history-date{color:var(--neon-cyan);font-weight:700;font-size:0.9rem}
+        .history-score{padding:4px 12px;border-radius:20px;font-size:0.85rem;font-weight:700}
+        .history-score.excellent{background:rgba(0,255,136,0.2);color:var(--neon-green)}
+        .history-score.good{background:rgba(0,240,255,0.2);color:var(--neon-cyan)}
+        .history-score.average{background:rgba(255,238,0,0.2);color:var(--neon-yellow)}
+        .history-score.poor{background:rgba(255,51,102,0.2);color:var(--neon-red)}
+        .history-preview{color:var(--text-secondary);font-size:0.9rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+        .history-stats{display:flex;gap:15px;margin-top:12px;font-size:0.8rem;color:var(--text-muted)}
+        .empty-state{text-align:center;padding:60px 20px;color:var(--text-secondary)}
+        .empty-icon{font-size:4rem;margin-bottom:20px;opacity:0.5}
+        .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(10px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+        .modal-overlay.active{display:flex}
+        .modal-content{background:var(--surface);border:1px solid var(--border);border-radius:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;padding:30px;box-shadow:0 25px 50px rgba(0,0,0,0.5);animation:modal-in 0.3s ease}
+        @keyframes modal-in{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+        .modal-header{text-align:center;margin-bottom:25px}
+        .modal-title{font-size:1.5rem;font-weight:800;margin-bottom:8px}
+        .score-display{width:150px;height:150px;margin:0 auto 25px;position:relative}
+        .score-ring{transform:rotate(-90deg)}
+        .score-ring-bg{fill:none;stroke:var(--surface-elevated);stroke-width:8}
+        .score-ring-fill{fill:none;stroke:url(#scoreGradient);stroke-width:8;stroke-linecap:round;stroke-dasharray:377;stroke-dashoffset:377;transition:stroke-dashoffset 1.5s ease;filter:drop-shadow(0 0 10px var(--neon-cyan))}
+        .score-value{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2.5rem;font-weight:800;color:var(--neon-cyan)}
+        .mistakes-section{margin-top:25px}
+        .section-title{font-size:1.1rem;font-weight:700;margin-bottom:15px;color:var(--neon-pink)}
+        .mistake-card{background:var(--surface-elevated);border:1px solid rgba(255,51,102,0.3);border-radius:12px;padding:15px;margin-bottom:12px}
+        .mistake-type{color:var(--neon-red);font-weight:700;font-size:0.85rem;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+        .mistake-original{color:var(--text-muted);text-decoration:line-through;margin-bottom:6px;font-size:0.95rem}
+        .mistake-corrected{color:var(--neon-green);font-weight:600;margin-bottom:8px}
+        .mistake-explanation{font-size:0.85rem;color:var(--text-secondary);padding-top:8px;border-top:1px solid var(--border)}
+        .modal-close{width:100%;margin-top:25px;padding:16px;background:var(--surface-elevated);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:1rem;font-weight:700;cursor:pointer;transition:all 0.3s}
+        .modal-close:hover{background:var(--surface-hover);border-color:var(--neon-cyan)}
+        .typing-indicator{display:flex;gap:4px;padding:5px 0}
+        .typing-dot{width:8px;height:8px;background:var(--neon-cyan);border-radius:50%;animation:typing-bounce 1.4s infinite}
+        .typing-dot:nth-child(2){animation-delay:0.2s}.typing-dot:nth-child(3){animation-delay:0.4s}
+        @keyframes typing-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-10px)}}
+        @media(max-width:480px){.header{padding:10px 15px}.logo{font-size:1rem}.header-stat{padding:5px 10px;font-size:0.8rem}.screen{padding:15px}.question-card{padding:20px}.lesson-node{width:60px;height:60px;font-size:1.3rem}.lesson-label{font-size:0.85rem;left:75px}.chat-input-container{padding:12px 15px}}
+        .hidden{display:none!important}.text-center{text-align:center}.mb-20{margin-bottom:20px}.mt-20{margin-top:20px}
+        ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--surface-elevated);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--neon-cyan)}
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#00f0ff"/><stop offset="100%" style="stop-color:#ff00a0"/></linearGradient></defs></svg>
+    
+    <div class="app">
+        <header class="header safe-top">
+            <div class="logo"><div class="logo-icon">◈</div><span>NEON AI</span></div>
+            <div class="header-stats">
+                <div class="header-stat xp"><span>⚡</span><span id="headerXp">0</span></div>
+                <div class="header-stat streak"><span>🔥</span><span id="headerStreak">1</span></div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div id="assessmentScreen" class="screen active">
+                <div class="assessment-container">
+                    <div class="assessment-header">
+                        <h1 class="assessment-title">Diagnostický Test</h1>
+                        <p class="assessment-subtitle">Zjistíme tvou úroveň a vytvoříme personalizovaný plán</p>
+                    </div>
+                    <div class="progress-tracker" id="progressTracker"></div>
+                    <div id="questionContainer"></div>
+                </div>
+            </div>
+
+            <div id="resultsScreen" class="screen">
+                <div class="results-container">
+                    <div class="result-icon">🎯</div>
+                    <h2 class="result-level" id="resultLevel">B2</h2>
+                    <p class="result-description" id="resultDescription"></p>
+                    <div class="skills-breakdown">
+                        <div class="skill-item">
+                            <div class="skill-icon" style="color:var(--neon-cyan)">⚡</div>
+                            <div class="skill-info"><div class="skill-name">Gramatika</div><div class="skill-bar"><div class="skill-fill grammar" id="grammarBar" style="width:0%"></div></div></div>
+                            <div class="skill-score" id="grammarScore">75%</div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-icon" style="color:var(--neon-pink)">📚</div>
+                            <div class="skill-info"><div class="skill-name">Slovní zásoba</div><div class="skill-bar"><div class="skill-fill vocab" id="vocabBar" style="width:0%"></div></div></div>
+                            <div class="skill-score" id="vocabScore">70%</div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-icon" style="color:var(--neon-green)">🎤</div>
+                            <div class="skill-info"><div class="skill-name">Mluvený projev</div><div class="skill-bar"><div class="skill-fill speaking" id="speakingBar" style="width:0%"></div></div></div>
+                            <div class="skill-score" id="speakingScore">65%</div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-icon" style="color:var(--neon-purple)">👂</div>
+                            <div class="skill-info"><div class="skill-name">Porozumění</div><div class="skill-bar"><div class="skill-fill listening" id="listeningBar" style="width:0%"></div></div></div>
+                            <div class="skill-score" id="listeningScore">80%</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="startLearning()">Začít učení <span>→</span></button>
+                </div>
+            </div>
+
+            <div id="pathScreen" class="screen">
+                <div class="path-header">
+                    <div class="path-title" id="pathTitle">Tvá cesta k C2</div>
+                    <div class="path-subtitle" id="pathSubtitle">Dokončeno 0 z 24 lekcí</div>
+                </div>
+                <div id="unitsContainer"></div>
+            </div>
+
+            <div id="chatScreen" class="screen">
+                <div class="chat-container">
+                    <div class="chat-scenarios" id="scenarioChips">
+                        <button class="scenario-chip active" data-scenario="casual">☕ Casual</button>
+                        <button class="scenario-chip" data-scenario="business">💼 Business</button>
+                        <button class="scenario-chip" data-scenario="academic">🎓 Academic</button>
+                        <button class="scenario-chip" data-scenario="debate">⚖️ Debate</button>
+                        <button class="scenario-chip" data-scenario="travel">✈️ Travel</button>
+                    </div>
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input-container safe-bottom">
+                        <button class="mic-btn" id="micBtn" onclick="toggleRecording()">🎤</button>
+                        <div class="chat-input-wrapper">
+                            <input type="text" class="chat-input" id="chatInput" placeholder="Napiš nebo mluv anglicky..." onkeypress="handleKeyPress(event)">
+                            <div class="input-actions">
+                                <button class="input-btn" onclick="showAnalysis()" title="Analýza">📊</button>
+                            </div>
+                        </div>
+                        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>➤</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="historyScreen" class="screen">
+                <div class="history-list" id="historyList"></div>
+            </div>
+        </main>
+
+        <nav class="nav-bar safe-bottom">
+            <button class="nav-item active" onclick="switchTab('path')"><span class="nav-icon">◉</span><span class="nav-label">Cesta</span></button>
+            <button class="nav-item" onclick="switchTab('chat')"><span class="nav-icon">💬</span><span class="nav-label">Chat</span></button>
+            <button class="nav-item" onclick="switchTab('history')"><span class="nav-icon">📜</span><span class="nav-label">Historie</span></button>
+        </nav>
+    </div>
+
+    <div class="modal-overlay" id="analysisModal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 class="modal-title" style="color:var(--neon-cyan)">Analýza Konverzace</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem">Detailní rozbor tvé angličtiny</p>
+            </div>
+            <div class="score-display">
+                <svg class="score-ring" width="150" height="150" viewBox="0 0 120 120">
+                    <circle class="score-ring-bg" cx="60" cy="60" r="54"/>
+                    <circle class="score-ring-fill" id="modalScoreRing" cx="60" cy="60" r="54"/>
+                </svg>
+                <div class="score-value" id="modalScore">85</div>
+            </div>
+            <div style="text-align:center;margin-bottom:20px">
+                <div id="fluencyLevel" style="color:var(--neon-green);font-weight:700;font-size:1.1rem">Advanced</div>
+                <div id="grammarAccuracy" style="color:var(--text-secondary);font-size:0.9rem;margin-top:5px">Gramatika: 92%</div>
+            </div>
+            <div class="mistakes-section">
+                <div class="section-title">Nalezené chyby</div>
+                <div id="mistakesList"></div>
+            </div>
+            <button class="modal-close" onclick="closeAnalysis()">Zavřít</button>
+        </div>
+    </div>
+
+    <script>
+        const assessmentQuestions=[{id:1,type:'grammar',question:'Vyber správnou možnost:',context:'If I ___ rich, I would buy a yacht.',options:['am','was','were','be'],correct:2,level:'b2',skill:'grammar'},{id:2,type:'vocab',question:'Co znamená "ubiquitous"?',context:'Smartphones have become ubiquitous in modern society.',options:['vzácný','všudypřítomný','zastaralý','drahý'],correct:1,level:'c1',skill:'vocab'},{id:3,type:'grammar',question:'Doplň větu správně:',context:'Seldom ___ I seen such beauty.',options:['have','has','had','having'],correct:0,level:'c1',skill:'grammar'},{id:4,type:'vocab',question:'Vyber synonymum k "esoteric":',context:'The professor\'s lecture was somewhat esoteric.',options:['jednoduchý','tajemný','nudný','krátký'],correct:1,level:'c2',skill:'vocab'},{id:5,type:'grammar',question:'Která věta používá subjunktiv správně?',context:'',options:['I suggest that he is promoted.','I suggest that he be promoted.','I suggest that he will be promoted.','I suggest that he has been promoted.'],correct:1,level:'c2',skill:'grammar'}];
+        const learningPath={a2:[{id:'a2-1',title:'Past Tense Mastery',stars:0,locked:false},{id:'a2-2',title:'Future Plans',stars:0,locked:true},{id:'a2-3',title:'Comparisons',stars:0,locked:true}],b1:[{id:'b1-1',title:'Present Perfect',stars:0,locked:true},{id:'b1-2',title:'Conditionals',stars:0,locked:true},{id:'b1-3',title:'Passive Voice',stars:0,locked:true}],b2:[{id:'b2-1',title:'Reported Speech',stars:0,locked:true},{id:'b2-2',title:'Modals Advanced',stars:0,locked:true},{id:'b2-3',title:'Relative Clauses',stars:0,locked:true}],c1:[{id:'c1-1',title:'Inversion',stars:0,locked:true},{id:'c1-2',title:'Emphasis',stars:0,locked:true},{id:'c1-3',title:'Nominalisation',stars:0,locked:true}],c2:[{id:'c2-1',title:'Subjunctive',stars:0,locked:true},{id:'c2-2',title:'Academic Style',stars:0,locked:true},{id:'c2-3',title:'Nuanced Meaning',stars:0,locked:true},{id:'c2-4',title:'Native Fluency',stars:0,locked:true}]};
+        let state={currentQuestion:0,answers:[],userLevel:'a1',xp:0,streak:1,currentScenario:'casual',conversationHistory:[],chatMessages:[],assessmentCompleted:false};
+        let recognition=null,isRecording=false;
+
+        function init(){loadState();initSpeechRecognition();renderAssessment();updateHeader();if(state.assessmentCompleted){showScreen('pathScreen');renderLearningPath()}document.getElementById('chatInput').addEventListener('input',function(){document.getElementById('sendBtn').disabled=this.value.trim()===''});document.querySelectorAll('.scenario-chip').forEach(chip=>{chip.addEventListener('click',function(){document.querySelectorAll('.scenario-chip').forEach(c=>c.classList.remove('active'));this.classList.add('active');state.currentScenario=this.dataset.scenario})})}
+        function loadState(){const saved=localStorage.getItem('neonEnglishState');if(saved)state=JSON.parse(saved)}
+        function saveState(){localStorage.setItem('neonEnglishState',JSON.stringify(state))}
+        function updateHeader(){document.getElementById('headerXp').textContent=state.xp;document.getElementById('headerStreak').textContent=state.streak}
+        function renderAssessment(){const container=document.getElementById('questionContainer'),tracker=document.getElementById('progressTracker');tracker.innerHTML=assessmentQuestions.map((q,idx)=>`<div class="progress-dot ${idx===state.currentQuestion?'active':idx<state.currentQuestion?'completed':''}"></div>`).join('');const q=assessmentQuestions[state.currentQuestion];container.innerHTML=`<div class="question-card"><div class="question-number">Otázka ${state.currentQuestion+1} z ${assessmentQuestions.length}</div><h3 class="question-text">${q.question}</h3>${q.context?`<div class="question-context">${q.context}</div>`:''}<div class="options-list">${q.options.map((opt,idx)=>`<button class="option-btn" onclick="selectOption(${idx})" data-idx="${idx}"><span class="option-letter">${String.fromCharCode(65+idx)}</span><span>${opt}</span></button>`).join('')}</div><div class="nav-buttons" style="margin-top:30px">${state.currentQuestion>0?`<button class="btn btn-secondary" onclick="prevQuestion()">← Zpět</button>`:'<div></div>'}<button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" disabled>${state.currentQuestion===assessmentQuestions.length-1?'Dokončit →':'Další →'}</button></div></div>`}
+        function selectOption(idx){document.querySelectorAll('.option-btn').forEach(btn=>{btn.classList.remove('selected');if(parseInt(btn.dataset.idx)===idx)btn.classList.add('selected')});document.getElementById('nextBtn').disabled=false;state.answers[state.currentQuestion]=idx}
+        function nextQuestion(){if(state.answers[state.currentQuestion]===undefined)return;if(state.currentQuestion<assessmentQuestions.length-1){state.currentQuestion++;renderAssessment()}else calculateResults()}
+        function prevQuestion(){if(state.currentQuestion>0){state.currentQuestion--;renderAssessment()}}
+        function calculateResults(){let correct=0,grammarScore=0,vocabScore=0,grammarCount=0,vocabCount=0;state.answers.forEach((answer,idx)=>{const q=assessmentQuestions[idx],isCorrect=answer===q.correct;if(isCorrect)correct++;if(q.skill==='grammar'){grammarScore+=isCorrect?1:0;grammarCount++}else{vocabScore+=isCorrect?1:0;vocabCount++}});const percentage=(correct/assessmentQuestions.length)*100;if(percentage>=90)state.userLevel='c2';else if(percentage>=75)state.userLevel='c1';else if(percentage>=60)state.userLevel='b2';else if(percentage>=45)state.userLevel='b1';else if(percentage>=30)state.userLevel='a2';else state.userLevel='a1';const grammarPct=grammarCount>0?Math.round((grammarScore/grammarCount)*100):50,vocabPct=vocabCount>0?Math.round((vocabScore/vocabCount)*100):50;state.assessmentCompleted=true;state.xp+=correct*10;saveState();updateHeader();showResults(percentage,grammarPct,vocabPct)}
+        function showResults(overall,grammar,vocab){const levelNames={a1:{name:'A1 Beginner',desc:'Začátečník. Začni od základů a postupuj systematicky.'},a2:{name:'A2 Elementary',desc:'Mírně pokročilý. Máš základy, ale potřebuješ pevnější gramy.'},b1:{name:'B1 Intermediate',desc:'Středně pokročilý. Dorozumíš se, ale chybí ti jistota.'},b2:{name:'B2 Upper-Intermediate',desc:'Pokročilý. Dobrá úroveň, ale C2 vyžaduje preciznost.'},c1:{name:'C1 Advanced',desc:'Velmi pokročilý. Jsi blízko, zaměř se na nuance a styl.'},c2:{name:'C2 Proficiency',desc:'Mistrovství! Dolaď detaily a akademickou angličtinu.'}};const info=levelNames[state.userLevel];document.getElementById('resultLevel').textContent=info.name;document.getElementById('resultDescription').textContent=info.desc;setTimeout(()=>{document.getElementById('grammarBar').style.width=grammar+'%';document.getElementById('grammarScore').textContent=grammar+'%';document.getElementById('vocabBar').style.width=vocab+'%';document.getElementById('vocabScore').textContent=vocab+'%';document.getElementById('speakingBar').style.width=Math.round(grammar*0.9)+'%';document.getElementById('speakingScore').textContent=Math.round(grammar*0.9)+'%';document.getElementById('listeningBar').style.width=Math.round(vocab*0.95)+'%';document.getElementById('listeningScore').textContent=Math.round(vocab*0.95)+'%'},300);showScreen('resultsScreen')}
+        function renderLearningPath(){const container=document.getElementById('unitsContainer'),levels=['a2','b1','b2','c1','c2'],levelColors={a2:'var(--neon-green)',b1:'var(--neon-cyan)',b2:'var(--neon-purple)',c1:'var(--neon-pink)',c2:'var(--neon-red)'},userLevelIdx=levels.indexOf(state.userLevel);container.innerHTML=levels.map((level,idx)=>{const isUnlocked=idx<=userLevelIdx,lessons=learningPath[level];return`<div class="unit-container"><div class="unit-header"><div class="unit-badge" style="background:${levelColors[level]};box-shadow:0 0 20px ${levelColors[level]}40">${level.toUpperCase()}</div><div class="unit-info"><div class="unit-name">Unit ${idx+1}: ${getUnitName(level)}</div><div class="unit-progress">${isUnlocked?'Dostupné':'Uzamčeno'}</div></div></div><div class="lessons-track">${lessons.map((lesson,lidx)=>{let status='locked';if(isUnlocked){if(lesson.stars===3)status='completed';else if(lidx===0||lessons[lidx-1].stars>0)status='current';else if(lesson.stars>0)status='available';else status='locked'}return`<div class="lesson-node ${status}" onclick="${status!=='locked'?`startLesson('${lesson.id}')`:''}">${status==='completed'?'★':status==='locked'?'🔒':'○'}<div class="lesson-label">${lesson.title}</div>${lesson.stars>0?`<div class="lesson-stars">${'★'.repeat(lesson.stars)}</div>`:''}</div>`}).join('')}</div></div>`}).join('');const completedLessons=Object.values(learningPath).flat().filter(l=>l.stars>0).length,totalLessons=Object.values(learningPath).flat().length;document.getElementById('pathSubtitle').textContent=`Dokončeno ${completedLessons} z ${totalLessons} lekcí`}
+        function getUnitName(level){const names={a2:'Základy v praxi',b1:'Každodenní komunikace',b2:'Komplexní témata',c1:'Akademická angličtina',c2:'Mistrovství jazyka'};return names[level]}
+        function startLesson(lessonId){alert(`Spouštím lekci: ${lessonId}\n\nV plné verzi by zde byly interaktivní cvičení, video lekce a kvízy.`);Object.values(learningPath).flat().forEach(l=>{if(l.id===lessonId){l.stars=3;state.xp+=50}});saveState();updateHeader();renderLearningPath()}
+        function switchTab(tab){document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));event.currentTarget.classList.add('active');document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));if(tab==='path'){document.getElementById('pathScreen').classList.add('active');renderLearningPath()}else if(tab==='chat'){document.getElementById('chatScreen').classList.add('active');if(state.chatMessages.length===0)addChatMessage('ai','Hello! I\'m your AI conversation partner. Choose a scenario above and let\'s practice your English! I\'ll correct your mistakes and help you improve.')}else if(tab==='history'){document.getElementById('historyScreen').classList.add('active');renderHistory()}}
+        function addChatMessage(sender,text,correction=null){const container=document.getElementById('chatMessages'),msgDiv=document.createElement('div'),time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});msgDiv.className=`message ${sender}`;let html=`<div class="message-header">${sender==='ai'?'AI Tutor':'You'} • ${time}</div><div class="message-text">${escapeHtml(text)}</div>`;if(correction){html+=`<div class="correction-box"><div class="correction-title">⚠️ Correction</div><div>${escapeHtml(correction.explanation)}</div><div class="correction-suggestion">"${escapeHtml(correction.suggestion)}"</div></div>`}msgDiv.innerHTML=html;container.appendChild(msgDiv);container.scrollTop=container.scrollHeight;state.chatMessages.push({sender,text,correction,time:new Date(),scenario:state.currentScenario});saveState()}
+        function escapeHtml(text){const div=document.createElement('div');div.textContent=text;return div.innerHTML}
+        function handleKeyPress(e){if(e.key==='Enter')sendMessage()}
+        function sendMessage(){const input=document.getElementById('chatInput'),text=input.value.trim();if(!text)return;const analysis=analyzeGrammar(text);addChatMessage('user',text,analysis.hasErrors?analysis:null);input.value='';document.getElementById('sendBtn').disabled=true;showTyping();setTimeout(()=>{hideTyping();const response=generateAIResponse(text);addChatMessage('ai',response);speak(response);state.xp+=5;updateHeader();saveState()},1000+Math.random()*1000)}
+        function showTyping(){const container=document.getElementById('chatMessages'),div=document.createElement('div');div.className='message ai';div.id='typingMsg';div.innerHTML=`<div class="message-header">AI • Typing...</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;container.appendChild(div);container.scrollTop=container.scrollHeight}
+        function hideTyping(){const msg=document.getElementById('typingMsg');if(msg)msg.remove()}
+        function generateAIResponse(userText){const responses={casual:["That's interesting! Tell me more about that.","I see what you mean. What do you think about...?","Really? How did that make you feel?","That's a great point! Have you considered...?","I love that perspective! Can you elaborate?"],business:["I understand your position. Let's discuss the implications.","That's a valid concern. What are your projections?","Could you elaborate on your strategy?","I see potential in that approach. However...","Let's look at this from a different angle."],academic:["Your hypothesis is intriguing. What empirical evidence supports this?","That contradicts the prevailing theory. Explain your reasoning.","Fascinating perspective. How does this relate to...?","I would argue that the data suggests otherwise.","Can you cite specific research to support that claim?"],debate:["I must respectfully disagree. The opposite is true because...","That's a common misconception. In reality...","You make a compelling case, but consider this counterargument...","While I understand your view, the evidence shows...","That argument falls apart when you consider..."],travel:["That sounds like an amazing destination! What are you most excited to see?","Travel really broadens the mind. Have you been there before?","What's the first thing you do when you arrive in a new city?","I love exploring local cuisine when traveling. You?","Any travel tips you'd recommend for that location?"]};const scenarioResponses=responses[state.currentScenario]||responses.casual;let response=scenarioResponses[Math.floor(Math.random()*scenarioResponses.length)];if(userText.includes('?'))response+=" That's an excellent question.";if(userText.length<15)response+=" Could you tell me more about that?";return response}
+        function analyzeGrammar(text){const errors=[],checks=[{pattern:/\bi am agree\b/gi,error:'I am agree',correction:'I agree',explanation:'S "agree" nepoužíváme "to be". Správně je "I agree".'},{pattern:/\bhe don't\b/gi,error:"he don't",correction:"he doesn't",explanation:'3. osoba jednotného čísla vyžaduje "does", ne "do".'},{pattern:/\bi don't can\b/gi,error:"I don't can",correction:"I can't",explanation:'Modální slovesa (can, must, should) tvoří zápor přímo, ne pomocí "do".'},{pattern:/\bmore better\b/gi,error:'more better',correction:'better',explanation:'"Better" je už srovnavací stupeň, nepřidáváme "more".'},{pattern:/\bvery unique\b/gi,error:'very unique',correction:'unique',explanation:'"Unique" je absolutní adjektivum - buď je něco unique, nebo není.'},{pattern:/\bshould of\b/gi,error:'should of',correction:'should have',explanation:'Správně je "should have" (nebo "should\'ve"), ne "should of".'},{pattern:/\bi would like to know where is\b/gi,error:'where is (word order)',correction:'where the station is',explanation:'V nepřímých otázkách používáme přímý slovosled: where + podmět + sloveso.'}];let corrected=text;checks.forEach(check=>{if(check.pattern.test(text)){errors.push(check);corrected=corrected.replace(check.pattern,check.correction)}});if(/\b(i|you|he|she|we|they) want \w+ (apple|orange|book|car|house)\b/i.test(text)){errors.push({error:'Missing article',correction:corrected.replace(/want (\w+) (apple|orange|book|car|house)/i,'want $1 a $2'),explanation:'Číslovatelné podstatné jméno v jednotném čísle potřebuje člen (a/an/the).'})}return{hasErrors:errors.length>0,errors:errors,explanation:errors.length>0?errors[0].explanation:null,suggestion:errors.length>0?errors[0].correction:text}}
+        function initSpeechRecognition(){if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window))return;const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;recognition=new SpeechRecognition();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=false;recognition.onstart=()=>{isRecording=true;document.getElementById('micBtn').classList.add('recording')};recognition.onend=()=>{isRecording=false;document.getElementById('micBtn').classList.remove('recording')};recognition.onresult=(event)=>{const transcript=event.results[0][0].transcript;document.getElementById('chatInput').value=transcript;document.getElementById('sendBtn').disabled=false;setTimeout(()=>sendMessage(),300)};recognition.onerror=()=>{isRecording=false;document.getElementById('micBtn').classList.remove('recording')}}
+        function toggleRecording(){if(!recognition){alert('Speech recognition není podporováno v tomto prohlížeči. Použij Chrome na Androidu nebo Safari na iOS.');return}if(isRecording){recognition.stop()}else{recognition.start()}}
+        function speak(text){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-US';utterance.rate=0.9;const voices=window.speechSynthesis.getVoices(),voice=voices.find(v=>v.name.includes('Google US English'))||voices.find(v=>v.lang==='en-US');if(voice)utterance.voice=voice;window.speechSynthesis.speak(utterance)}
+        function showAnalysis(){if(state.chatMessages.length===0){alert('Nejprve si popovídej s AI!');return}const userMessages=state.chatMessages.filter(m=>m.sender==='user');let totalErrors=0;userMessages.forEach(msg=>{if(msg.correction&&msg.correction.hasErrors)totalErrors++});const accuracy=Math.max(0,100-(totalErrors/userMessages.length*25)),score=Math.round(accuracy);document.getElementById('modalScore').textContent=score;document.getElementById('modalScoreRing').style.strokeDashoffset=377-(377*score/100);const levels=['Beginner','Elementary','Intermediate','Advanced','Proficient','Native-like'],levelIdx=Math.min(Math.floor(score/20),5);document.getElementById('fluencyLevel').textContent=levels[levelIdx];document.getElementById('grammarAccuracy').textContent=`Gramatická přesnost: ${score}%`;const mistakesList=document.getElementById('mistakesList'),mistakes=userMessages.filter(m=>m.correction&&m.correction.hasErrors).slice(-3);if(mistakes.length===0){mistakesList.innerHTML='<div style="color:var(--neon-green);text-align:center;padding:20px">✓ Žádné chyby! Výborná práce!</div>'}else{mistakesList.innerHTML=mistakes.map(m=>`<div class="mistake-card"><div class="mistake-type">⚠️ ${m.correction.errors[0].error}</div><div class="mistake-original">"${escapeHtml(m.text)}"</div><div class="mistake-corrected">→ "${escapeHtml(m.correction.suggestion)}"</div><div class="mistake-explanation">${m.correction.errors[0].explanation}</div></div>`).join('')}document.getElementById('analysisModal').classList.add('active');saveToHistory(score,mistakes.length)}
+        function closeAnalysis(){document.getElementById('analysisModal').classList.remove('active')}
+        function closeModal(e){if(e.target===document.getElementById('analysisModal'))closeAnalysis()}
+        function saveToHistory(score,mistakesCount){const historyItem={id:Date.now(),date:new Date(),score:score,mistakes:mistakesCount,messages:state.chatMessages.length,scenario:state.currentScenario,preview:state.chatMessages.find(m=>m.sender==='user')?.text.substring(0,50)+'...'};state.conversationHistory.unshift(historyItem);if(state.conversationHistory.length>20)state.conversationHistory=state.conversationHistory.slice(0,20);saveState()}
+        function renderHistory(){const container=document.getElementById('historyList');if(state.conversationHistory.length===0){container.innerHTML=`<div class="empty-state"><div class="empty-icon">📜</div><div>Zatím žádná historie</div><div style="font-size:0.9rem;margin-top:10px">Začni chatovat s AI!</div></div>`;return}container.innerHTML=state.conversationHistory.map(item=>{const scoreClass=item.score>=90?'excellent':item.score>=75?'good':item.score>=60?'average':'poor',dateStr=new Date(item.date).toLocaleDateString('cs-CZ');return`<div class="history-item" onclick="loadHistorySession(${item.id})"><div class="history-header"><div class="history-date">${dateStr} • ${item.scenario}</div><div class="history-score ${scoreClass}">${item.score}%</div></div><div class="history-preview">${escapeHtml(item.preview)}</div><div class="history-stats"><span>💬 ${item.messages} zpráv</span><span>⚠️ ${item.mistakes} chyb</span></div></div>`}).join('')}
+        function loadHistorySession(id){const session=state.conversationHistory.find(h=>h.id===id);if(session)alert(`Načtení relace z ${new Date(session.date).toLocaleDateString()}\n\nSkóre: ${session.score}%\nScénář: ${session.scenario}\n\nV plné verzi by se načetla celá konverzace.`)}
+        function showScreen(screenId){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(screenId).classList.add('active')}
+        function startLearning(){showScreen('pathScreen');renderLearningPath();document.querySelectorAll('.nav-item').forEach((item,idx)=>item.classList.toggle('active',idx===0))}
+        init();
+    </script>
+</body>
+</html>
